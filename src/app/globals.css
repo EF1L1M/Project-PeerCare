@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #faf7f2;
+  --surface: #fffdf9;
+  --sand: #f2ece2;
+  --ink: #1c2420;
+  --ink-muted: #5d6660;
+  --forest: #1f4e46;
+  --forest-hover: #173c36;
+  --clay: #b86b4b;
+  --hairline: #e5ddd0;
+}
+
+@theme inline {
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --font-sans: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.font-editorial {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  letter-spacing: -0.015em;
+}
+
+@keyframes gentle-breathe {
+  0%, 100% {
+    transform: scale(0.84);
+    opacity: 0.72;
+  }
+  28% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  57% {
+    transform: scale(1.08);
+    opacity: 0.96;
+  }
+}
+
+.animate-breathe {
+  animation: gentle-breathe 14s ease-in-out infinite;
+}

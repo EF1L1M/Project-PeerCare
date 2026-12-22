@@ -1,0 +1,372 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { ArrowRight, Check, RotateCcw } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+type SelfHelpTab = "grounding" | "release" | "micro";
+
+const GROUNDING_STEPS = [
+  {
+    count: 5,
+    sense: "Lihat",
+    prompt: "Sebutkan dalam hati 5 benda yang terlihat di sekitarmu sekarang.",
+    hint: "Misalnya: sudut meja, cahaya lampu, warna tembok, botol minum, atau jendela.",
+  },
+  {
+    count: 4,
+    sense: "Sentuh",
+    prompt: "Rasakan 4 tekstur yang sedang menyentuh tubuh atau tanganmu.",
+    hint: "Misalnya: bahan bajumu, dinginnya meja, pijakan lantai di kaki, atau kursi.",
+  },
+  {
+    count: 3,
+    sense: "Dengar",
+    prompt: "Perhatikan 3 suara yang bisa kamu dengar dari dekat maupun jauh.",
+    hint: "Misalnya: kipas angin, kendaraan di luar, detak jam, atau napasmu sendiri.",
+  },
+  {
+    count: 2,
+    sense: "Cium",
+    prompt: "Kenali 2 aroma di sekitarmu saat ini.",
+    hint: "Jika tidak tercium aroma khusus, ingat 2 aroma yang biasanya membuatmu nyaman.",
+  },
+  {
+    count: 1,
+    sense: "Rasa & Napas",
+    prompt: "Ambil 1 tarikan napas dalam, rasakan udara masuk lalu hembuskan pelan.",
+    hint: "Kamu ada di sini, di momen sekarang, dan aman untuk mengambil jeda.",
+  },
+] as const;
+
+const MICRO_ACTIONS = [
+  "Minum segelas air putih pelan-pelan",
+  "Buka dokumen tugas selama 5 menit saja (tanpa target selesai)",
+  "Jauhkan HP selama 15 menit lalu regangkan bahu",
+  "Basuh wajah dengan air dingin selama 15 detik",
+  "Kirim satu pesan singkat ke teman dekat atau keluarga",
+  "Rapikan satu sudut kecil di meja belajarmu",
+];
+
+export function SelfHelpToolkit() {
+  const [activeTab, setActiveTab] = useState<SelfHelpTab>("grounding");
+
+  // 1. Grounding 5-4-3-2-1 state
+  const [groundingIdx, setGroundingIdx] = useState(0);
+  const [groundingDone, setGroundingDone] = useState(false);
+
+  // 2. Expressive Writing (Tulis & Lepaskan — 100% lokal di browser, tidak pernah dikirim ke server)
+  const [dumpText, setDumpText] = useState("");
+  const [fadingOut, setFadingOut] = useState(false);
+  const [releasedOnce, setReleasedOnce] = useState(false);
+
+  // 3. Behavioral Activation Mikro (1 Langkah Kecil)
+  const [selectedAction, setSelectedAction] = useState<string | null>(null);
+  const [customAction, setCustomAction] = useState("");
+  const [committedAction, setCommittedAction] = useState<string | null>(null);
+
+  function handleReleaseText() {
+    if (!dumpText.trim()) return;
+    setFadingOut(true);
+    setTimeout(() => {
+      setDumpText("");
+      setFadingOut(false);
+      setReleasedOnce(true);
+    }, 650);
+  }
+
+  function handleCommitAction(e: React.FormEvent) {
+    e.preventDefault();
+    const chosen = customAction.trim() || selectedAction;
+    if (!chosen) return;
+    setCommittedAction(chosen);
+  }
+
+  const currentGrounding = GROUNDING_STEPS[groundingIdx];
+
+  return (
+    <div className="space-y-8">
+      {/* Tab Navigasi Tipis */}
+      <div className="flex flex-wrap gap-6 border-b border-[#e5ddd0]">
+        {[
+          { id: "grounding" as const, label: "Grounding 5–4–3–2–1" },
+          { id: "release" as const, label: "Tulis & Lepaskan" },
+          { id: "micro" as const, label: "1 Langkah Kecil" },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={cn(
+              "relative pb-3 text-sm transition-colors",
+              activeTab === tab.id
+                ? "font-semibold text-[#1f4e46]"
+                : "text-[#646e68] hover:text-[#1c2420]"
+            )}
+          >
+            {tab.label}
+            {activeTab === tab.id && (
+              <span className="absolute right-0 -bottom-[1px] left-0 h-[2px] bg-[#1f4e46]" />
+            )}
+          </button>
+        ))}
+      </div>
+
+      {/* TAB 1: Grounding Sensorik 5-4-3-2-1 */}
+      {activeTab === "grounding" && (
+        <div className="rounded-3xl border border-[#e5ddd0] bg-[#fffdf9] p-7 sm:p-10">
+          {groundingDone ? (
+            <div className="space-y-6 py-4">
+              <p className="text-xs font-medium tracking-widest uppercase text-[#1f4e46]">
+                Selesai
+              </p>
+              <h2 className="font-editorial text-3xl text-[#1c2420]">
+                Bagus sekali. Kamu baru saja membawa pikiranmu kembali ke saat
+                ini.
+              </h2>
+              <p className="max-w-lg text-sm leading-relaxed text-[#525c56]">
+                Saat pikiran mulai berputar terlalu cepat, kamu bisa mengulang
+                latihan panca indra ini kapan saja — di kamar kos, di kelas,
+                atau sebelum bimbingan.
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGroundingIdx(0);
+                    setGroundingDone(false);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#d8cfc1] px-5 py-2.5 text-xs font-medium text-[#3c4640] hover:border-[#1c2420]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Ulangi dari 5
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("micro")}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#1f4e46] px-6 py-2.5 text-xs font-medium text-[#faf7f2] hover:bg-[#173c36]"
+                >
+                  Lanjut pilih 1 langkah kecil
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-7">
+              <div className="flex items-center justify-between text-xs text-[#6f7771]">
+                <span>Latihan panca indra (Distress Tolerance)</span>
+                <span className="tabular-nums">
+                  Tahap {groundingIdx + 1} dari 5
+                </span>
+              </div>
+
+              <div className="flex items-baseline gap-4">
+                <span className="font-editorial text-6xl leading-none text-[#1f4e46]">
+                  {currentGrounding.count}
+                </span>
+                <div>
+                  <div className="text-xs font-semibold tracking-widest uppercase text-[#b86b4b]">
+                    {currentGrounding.sense}
+                  </div>
+                  <h2 className="font-editorial mt-1 text-2xl leading-snug text-[#1c2420]">
+                    {currentGrounding.prompt}
+                  </h2>
+                </div>
+              </div>
+
+              <p className="rounded-2xl bg-[#faf7f2] px-5 py-4 text-xs leading-relaxed text-[#5d6660]">
+                {currentGrounding.hint}
+              </p>
+
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  disabled={groundingIdx === 0}
+                  onClick={() => setGroundingIdx((prev) => Math.max(0, prev - 1))}
+                  className="text-xs font-medium text-[#646e68] hover:text-[#1c2420] disabled:opacity-30"
+                >
+                  ← Sebelumnya
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (groundingIdx < GROUNDING_STEPS.length - 1) {
+                      setGroundingIdx((prev) => prev + 1);
+                    } else {
+                      setGroundingDone(true);
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#1f4e46] px-6 py-3 text-xs font-medium text-[#faf7f2] transition hover:bg-[#173c36]"
+                >
+                  <span>
+                    {groundingIdx < GROUNDING_STEPS.length - 1
+                      ? "Sudah ketemu, lanjut"
+                      : "Selesai"}
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2: Expressive Writing — Tulis & Lepaskan */}
+      {activeTab === "release" && (
+        <div className="space-y-6 rounded-3xl border border-[#e5ddd0] bg-[#fffdf9] p-7 sm:p-10">
+          <div>
+            <p className="text-xs font-medium text-[#1f4e46]">
+              Expressive Writing · Tidak pernah disimpan ke server
+            </p>
+            <h2 className="font-editorial mt-1.5 text-2xl text-[#1c2420] sm:text-3xl">
+              Keluarkan semua yang penuh di kepala, lalu lepaskan.
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-[#5d6660]">
+              Tidak perlu rapi, tidak perlu sopan. Teks ini hanya hidup di
+              layarmu sekarang dan akan langsung hilang permanen saat kamu
+              menekan tombol Lepaskan.
+            </p>
+          </div>
+
+          <textarea
+            rows={6}
+            value={dumpText}
+            onChange={(e) => {
+              setDumpText(e.target.value);
+              if (releasedOnce) setReleasedOnce(false);
+            }}
+            placeholder="Tulis apa saja yang sedang bikin sesak, kesal, atau bingung hari ini..."
+            className={cn(
+              "w-full resize-none rounded-2xl border border-[#e2d9cb] bg-[#faf7f2]/80 p-5 text-sm leading-relaxed text-[#1c2420] placeholder:text-[#969e98] outline-none transition-all duration-500 focus:border-[#1f4e46] focus:bg-white",
+              fadingOut && "scale-[0.98] opacity-0 blur-[2px]"
+            )}
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            {releasedOnce ? (
+              <span className="inline-flex items-center gap-2 text-xs font-medium text-[#1f4e46]">
+                <Check className="h-4 w-4" />
+                Sudah dilepaskan dan terhapus bersih dari layar.
+              </span>
+            ) : (
+              <span className="text-[11px] text-[#7a827d]">
+                Tip kognitif (ACT): coba awali dengan &ldquo;Saat ini aku sedang
+                punya pikiran bahwa...&rdquo;
+              </span>
+            )}
+
+            <button
+              type="button"
+              disabled={!dumpText.trim() || fadingOut}
+              onClick={handleReleaseText}
+              className="rounded-full bg-[#1f4e46] px-6 py-3 text-xs font-medium text-[#faf7f2] transition hover:bg-[#173c36] disabled:bg-[#dcd5c9] disabled:text-[#8f8a80]"
+            >
+              {fadingOut ? "Melepaskan..." : "Lepaskan & Hapus"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: Behavioral Activation Mikro — 1 Langkah Kecil */}
+      {activeTab === "micro" && (
+        <div className="space-y-6 rounded-3xl border border-[#e5ddd0] bg-[#fffdf9] p-7 sm:p-10">
+          {committedAction ? (
+            <div className="space-y-5 py-3">
+              <p className="text-xs font-medium tracking-widest uppercase text-[#1f4e46]">
+                Komitmen Kecil Hari Ini
+              </p>
+              <h2 className="font-editorial text-2xl leading-snug text-[#1c2420] sm:text-3xl">
+                &ldquo;{committedAction}&rdquo;
+              </h2>
+              <p className="max-w-lg text-sm leading-relaxed text-[#525c56]">
+                Cukup satu hal ini dulu — tidak perlu memikirkan sepuluh hal
+                berikutnya sekarang. Kalau sudah selesai atau masih butuh teman
+                cerita, ruang obrolan selalu terbuka untukmu.
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCommittedAction(null);
+                    setCustomAction("");
+                  }}
+                  className="rounded-full border border-[#d8cfc1] px-5 py-2.5 text-xs font-medium text-[#3c4640] hover:border-[#1c2420]"
+                >
+                  Pilih langkah lain
+                </button>
+                <Link
+                  href="/chat"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#1f4e46] px-6 py-2.5 text-xs font-medium text-[#faf7f2] hover:bg-[#173c36]"
+                >
+                  Tetap ingin bercerita?
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleCommitAction} className="space-y-6">
+              <div>
+                <p className="text-xs font-medium text-[#1f4e46]">
+                  Behavioral Activation Mikro
+                </p>
+                <h2 className="font-editorial mt-1.5 text-2xl text-[#1c2420] sm:text-3xl">
+                  Pilih satu langkah paling kecil untuk 10 menit ke depan.
+                </h2>
+                <p className="mt-1.5 text-xs text-[#5d6660]">
+                  Saat sedang kewalahan, langkah kecil yang benar-benar bisa
+                  dilakukan jauh lebih membantu daripada rencana besar.
+                </p>
+              </div>
+
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {MICRO_ACTIONS.map((act) => {
+                  const active = selectedAction === act && !customAction.trim();
+                  return (
+                    <button
+                      key={act}
+                      type="button"
+                      onClick={() => {
+                        setSelectedAction(act);
+                        setCustomAction("");
+                      }}
+                      className={cn(
+                        "rounded-2xl border px-4 py-3.5 text-left text-xs leading-relaxed transition",
+                        active
+                          ? "border-[#1f4e46] bg-[#1f4e46]/8 font-medium text-[#1c2420]"
+                          : "border-[#e5ddd0] bg-[#faf7f2]/60 text-[#454f49] hover:border-[#1f4e46]/50"
+                      )}
+                    >
+                      {act}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#4a534d]">
+                  Atau tulis langkah kecil versimu sendiri:
+                </label>
+                <input
+                  type="text"
+                  value={customAction}
+                  onChange={(e) => setCustomAction(e.target.value)}
+                  placeholder="Misalnya: baca 1 paragraf jurnal tanpa bikin catatan dulu"
+                  className="mt-1.5 w-full rounded-xl border border-[#e2d9cb] bg-[#faf7f2]/60 px-4 py-2.5 text-sm text-[#1c2420] placeholder:text-[#969e98] outline-none focus:border-[#1f4e46] focus:bg-white"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={!selectedAction && !customAction.trim()}
+                className="rounded-full bg-[#1f4e46] px-7 py-3 text-xs font-medium text-[#faf7f2] transition hover:bg-[#173c36] disabled:bg-[#dcd5c9] disabled:text-[#8f8a80]"
+              >
+                Aku mau coba langkah ini
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
