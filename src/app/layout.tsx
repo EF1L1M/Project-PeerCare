@@ -8,13 +8,18 @@ export const metadata: Metadata = {
     "Ruang dukungan sebaya anonim untuk mahasiswa, lengkap dengan skrining singkat dan jalur bantuan profesional.",
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('peercare_theme');if(t==='night'){document.documentElement.dataset.theme='night';}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className="h-full antialiased">
+    <html lang="id" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-full bg-[#faf7f2] text-[#1c2420] flex flex-col font-sans selection:bg-[#1f4e46]/15 selection:text-[#1c2420]">
         <Navbar />
         <div className="flex flex-1 flex-col">{children}</div>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types/database";
 
@@ -30,9 +31,34 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<NavUser | null>(null);
+  const [nightMode, setNightMode] = useState(false);
 
   const isInstitutional =
     pathname.startsWith("/dashboard") || pathname.startsWith("/supervisor");
+
+  useEffect(() => {
+    setNightMode(document.documentElement.dataset.theme === "night");
+  }, []);
+
+  function toggleNightMode() {
+    const next = !nightMode;
+    setNightMode(next);
+    if (next) {
+      document.documentElement.dataset.theme = "night";
+      try {
+        localStorage.setItem("peercare_theme", "night");
+      } catch {
+        // Abaikan
+      }
+    } else {
+      delete document.documentElement.dataset.theme;
+      try {
+        localStorage.setItem("peercare_theme", "light");
+      } catch {
+        // Abaikan
+      }
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -123,7 +149,26 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <button
+            type="button"
+            onClick={toggleNightMode}
+            aria-label={
+              nightMode ? "Kembali ke mode terang" : "Aktifkan mode malam teduh"
+            }
+            title={nightMode ? "Mode Terang" : "Mode Malam Teduh"}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#dfd6c7] px-2.5 py-1.5 text-xs font-medium text-[#525c56] transition hover:border-[#1f4e46] hover:text-[#1c2420]"
+          >
+            {nightMode ? (
+              <Sun className="h-3.5 w-3.5" />
+            ) : (
+              <Moon className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden sm:inline">
+              {nightMode ? "Terang" : "Teduh"}
+            </span>
+          </button>
+
           {user ? (
             <div className="flex items-center gap-3 text-xs">
               <div className="hidden text-right sm:block">

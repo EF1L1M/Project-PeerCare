@@ -24,6 +24,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 .font-editorial {
@@ -48,4 +49,133 @@ body {
 
 .animate-breathe {
   animation: gentle-breathe 14s ease-in-out infinite;
+}
+
+.breath-circle {
+  animation: gentle-breathe 12s ease-in-out infinite;
+}
+
+/* ============================================================================
+   Mode Malam Teduh (Low-Stimulation Dark Warm Theme)
+   Dirancang untuk penggunaan larut malam / kondisi mata lelah tanpa silau.
+   ============================================================================ */
+[data-theme="night"] {
+  --paper: #141816;
+  --surface: #1b211e;
+  --sand: #232b27;
+  --ink: #e8e3da;
+  --ink-muted: #a6afa9;
+  --forest: #78b7aa;
+  --forest-hover: #8fc7bc;
+  --clay: #d89071;
+  --hairline: #2b3530;
+  color-scheme: dark;
+}
+
+[data-theme="night"] body,
+[data-theme="night"] [class*="bg-[#faf7f2]"],
+[data-theme="night"] [class*="bg-[#f7f6f3]"] {
+  background-color: #141816 !important;
+}
+
+[data-theme="night"] header[class*="bg-[#faf7f2]"],
+[data-theme="night"] header[class*="bg-white"] {
+  background-color: rgba(20, 24, 22, 0.92) !important;
+}
+
+[data-theme="night"] [class*="bg-[#fffdf9]"],
+[data-theme="night"] [class*="bg-white"] {
+  background-color: #1b211e !important;
+}
+
+[data-theme="night"] [class*="bg-[#f2ece2]"],
+[data-theme="night"] [class*="bg-[#f4f7f5]"],
+[data-theme="night"] [class*="bg-[#f0eee9]"] {
+  background-color: #212a26 !important;
+}
+
+[data-theme="night"] [class*="bg-[#e8e1d6]"],
+[data-theme="night"] [class*="bg-[#dcd5c9]"],
+[data-theme="night"] [class*="bg-[#d8d0c3]"],
+[data-theme="night"] [class*="bg-[#cfd5d1]"] {
+  background-color: #2d3732 !important;
+}
+
+[data-theme="night"] [class*="bg-[#1f4e46]"] {
+  background-color: #2b685d !important;
+}
+
+[data-theme="night"] [class*="bg-[#1f4e46]/" ] {
+  background-color: rgba(120, 183, 170, 0.14) !important;
+}
+
+[data-theme="night"] [class*="bg-[#1c2420]"] {
+  background-color: #314039 !important;
+}
+
+[data-theme="night"] [class*="text-[#1c2420]"],
+[data-theme="night"] [class*="text-[#2d3631]"] {
+  color: #e8e3da !important;
+}
+
+[data-theme="night"] [class*="text-[#3c4640]"],
+[data-theme="night"] [class*="text-[#3d4741]"],
+[data-theme="night"] [class*="text-[#454f49]"],
+[data-theme="night"] [class*="text-[#4a534d]"],
+[data-theme="night"] [class*="text-[#4b554f]"],
+[data-theme="night"] [class*="text-[#4f5a54]"],
+[data-theme="night"] [class*="text-[#525c56]"] {
+  color: #c8cfc9 !important;
+}
+
+[data-theme="night"] [class*="text-[#5d6660]"],
+[data-theme="night"] [class*="text-[#646e68]"],
+[data-theme="night"] [class*="text-[#6f7771]"],
+[data-theme="night"] [class*="text-[#7a827d]"],
+[data-theme="night"] [class*="text-[#7c857f]"],
+[data-theme="night"] [class*="text-[#7e8781]"],
+[data-theme="night"] [class*="text-[#8a7d6d]"],
+[data-theme="night"] [class*="text-[#8a928d]"],
+[data-theme="night"] [class*="text-[#8a938d]"],
+[data-theme="night"] [class*="text-[#8e9590]"] {
+  color: #9ba59f !important;
+}
+
+[data-theme="night"] [class*="text-[#1f4e46]"] {
+  color: #84c2b5 !important;
+}
+
+[data-theme="night"] [class*="text-[#b86b4b]"] {
+  color: #dc9474 !important;
+}
+
+[data-theme="night"] [class*="text-[#faf7f2]"] {
+  color: #f5f2eb !important;
+}
+
+[data-theme="night"] [class*="border-[#e5ddd0]"],
+[data-theme="night"] [class*="border-[#ebe4d8]"],
+[data-theme="night"] [class*="border-[#e6e4df]"],
+[data-theme="night"] [class*="border-[#e2d9cb]"],
+[data-theme="night"] [class*="border-[#dcd3c4]"],
+[data-theme="night"] [class*="border-[#d8cfc1]"],
+[data-theme="night"] [class*="border-[#dce4df]"],
+[data-theme="night"] [class*="border-[#dfd6c7]"],
+[data-theme="night"] [class*="border-[#dedcd6]"],
+[data-theme="night"] [class*="border-[#cfd9d3]"],
+[data-theme="night"] [class*="border-[#f0eee9]"],
+[data-theme="night"] [class*="divide-[#eceae4]"],
+[data-theme="night"] [class*="divide-[#ebe4d8]"],
+[data-theme="night"] [class*="divide-[#f0eee9]"] {
+  border-color: #2b3530 !important;
+}
+
+[data-theme="night"] [class*="border-[#1f4e46]"] {
+  border-color: #63a496 !important;
+}
+
+[data-theme="night"] input,
+[data-theme="night"] textarea,
+[data-theme="night"] select {
+  color: #e8e3da;
 }

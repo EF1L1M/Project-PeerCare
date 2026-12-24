@@ -2,10 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, RotateCcw } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, RotateCcw } from "lucide-react";
+import {
+  DEFAULT_TRUSTED_MESSAGE,
+  EMPTY_SAFETY_PLAN,
+  buildWhatsAppLink,
+  clearPersonalSafetyPlan,
+  hasSafetyPlanContent,
+  loadPersonalSafetyPlan,
+  savePersonalSafetyPlan,
+  type PersonalSafetyPlan,
+} from "@/lib/safety-plan";
 import { cn } from "@/lib/utils";
 
-type SelfHelpTab = "pause" | "release" | "grounding" | "micro";
+type SelfHelpTab = "pause" | "plan" | "release" | "grounding" | "micro";
 
 const QUIET_REMINDERS = [
   "Hari ini kamu tidak perlu membuktikan apa pun kepada siapa pun — cukup melewati jam ini saja sudah cukup.",
@@ -83,18 +93,92 @@ export function SelfHelpToolkit() {
   const [customAction, setCustomAction] = useState("");
   const [committedAction, setCommittedAction] = useState<string | null>(null);
 
+  // 4. Rencana Aman Pribadi (100% lokal di localStorage perangkat pengguna)
+  const [safetyPlan, setSafetyPlan] =
+    useState<PersonalSafetyPlan>(EMPTY_SAFETY_PLAN);
+  const [editingPlan, setEditingPlan] = useState(true);
+  const [contact1Name, setContact1Name] = useState("");
+  const [contact1Phone, setContact1Phone] = useState("");
+  const [contact1Msg, setContact1Msg] = useState(DEFAULT_TRUSTED_MESSAGE);
+  const [contact2Name, setContact2Name] = useState("");
+  const [contact2Phone, setContact2Phone] = useState("");
+  const [copingDraft, setCopingDraft] = useState("");
+  const [letterDraft, setLetterDraft] = useState("");
+  const [planSavedToast, setPlanSavedToast] = useState(false);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const mode = params.get("mode");
     if (
       mode === "pause" ||
+      mode === "plan" ||
       mode === "release" ||
       mode === "grounding" ||
       mode === "micro"
     ) {
       setActiveTab(mode);
     }
+
+    const loaded = loadPersonalSafetyPlan();
+    setSafetyPlan(loaded);
+    if (hasSafetyPlanContent(loaded)) {
+      setEditingPlan(false);
+      setContact1Name(loaded.contacts[0]?.name || "");
+      setContact1Phone(loaded.contacts[0]?.phone || "");
+      setContact1Msg(
+        loaded.contacts[0]?.prefillMessage || DEFAULT_TRUSTED_MESSAGE
+      );
+      setContact2Name(loaded.contacts[1]?.name || "");
+      setContact2Phone(loaded.contacts[1]?.phone || "");
+      setCopingDraft(loaded.copingNotes);
+      setLetterDraft(loaded.letterToSelf);
+    }
   }, []);
+
+  function handleSaveSafetyPlan(e: React.FormEvent) {
+    e.preventDefault();
+    const contacts = [];
+    if (contact1Name.trim() || contact1Phone.trim()) {
+      contacts.push({
+        name: contact1Name.trim() || "Orang terdekat",
+        phone: contact1Phone.trim(),
+        prefillMessage: contact1Msg.trim() || DEFAULT_TRUSTED_MESSAGE,
+      });
+    }
+    if (contact2Name.trim() || contact2Phone.trim()) {
+      contacts.push({
+        name: contact2Name.trim() || "Orang terdekat 2",
+        phone: contact2Phone.trim(),
+        prefillMessage: contact1Msg.trim() || DEFAULT_TRUSTED_MESSAGE,
+      });
+    }
+
+    const nextPlan: PersonalSafetyPlan = {
+      contacts,
+      copingNotes: copingDraft.trim(),
+      letterToSelf: letterDraft.trim(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    savePersonalSafetyPlan(nextPlan);
+    setSafetyPlan(nextPlan);
+    setEditingPlan(false);
+    setPlanSavedToast(true);
+    setTimeout(() => setPlanSavedToast(false), 3500);
+  }
+
+  function handleClearSafetyPlan() {
+    clearPersonalSafetyPlan();
+    setSafetyPlan(EMPTY_SAFETY_PLAN);
+    setContact1Name("");
+    setContact1Phone("");
+    setContact1Msg(DEFAULT_TRUSTED_MESSAGE);
+    setContact2Name("");
+    setContact2Phone("");
+    setCopingDraft("");
+    setLetterDraft("");
+    setEditingPlan(true);
+  }
 
   function handleReleaseText() {
     if (!dumpText.trim()) return;
@@ -121,6 +205,7 @@ export function SelfHelpToolkit() {
       <div className="flex flex-wrap gap-6 border-b border-[#e5ddd0]">
         {[
           { id: "pause" as const, label: "Cukup Ada di Sini" },
+          { id: "plan" as const, label: "Rencana Amanku" },
           { id: "release" as const, label: "Luapkan & Lepaskan" },
           { id: "grounding" as const, label: "Kembali ke Sekitar" },
           { id: "micro" as const, label: "1 Hal Kecil" },
@@ -194,6 +279,242 @@ export function SelfHelpToolkit() {
             </a>{" "}
             (gratis, 24 jam) atau orang terdekat yang kamu percaya.
           </p>
+        </div>
+      )}
+
+      {/* TAB 2: Rencana Aman Pribadi (100% lokal di perangkat) */}
+      {activeTab === "plan" && (
+        <div className="space-y-6 rounded-3xl border border-[#e5ddd0] bg-[#fffdf9] p-7 sm:p-10">
+          {!editingPlan && hasSafetyPlanContent(safetyPlan) ? (
+            <div className="space-y-7">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-[#1f4e46]">
+                    Hanya tersimpan di perangkatmu · tidak pernah ke server
+                  </p>
+                  <h2 className="font-editorial mt-1.5 text-2xl text-[#1c2420] sm:text-3xl">
+                    Catatan dari dirimu sendiri untuk saat-saat berat.
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingPlan(true)}
+                  className="rounded-full border border-[#d8cfc1] px-4 py-1.5 text-xs font-medium text-[#4a534d] transition hover:border-[#1c2420] hover:text-[#1c2420]"
+                >
+                  Ubah catatan
+                </button>
+              </div>
+
+              {planSavedToast && (
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1f4e46]">
+                  <Check className="h-3.5 w-3.5" />
+                  Tersimpan di perangkat ini.
+                </p>
+              )}
+
+              {safetyPlan.letterToSelf && (
+                <div className="rounded-2xl border border-[#ebe4d8] bg-[#faf7f2] p-5">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-[#b86b4b]">
+                    Pengingat dari dirimu sendiri
+                  </p>
+                  <p className="font-editorial mt-2 whitespace-pre-line text-xl leading-relaxed text-[#1c2420]">
+                    &ldquo;{safetyPlan.letterToSelf}&rdquo;
+                  </p>
+                </div>
+              )}
+
+              {safetyPlan.contacts.length > 0 && (
+                <div className="space-y-3">
+                  <p className="text-xs font-medium text-[#5d6660]">
+                    Hubungi orang yang kamu percaya (pesan sudah disiapkan,
+                    tinggal kirim):
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {safetyPlan.contacts.map((contact, idx) => (
+                      <div
+                        key={`${contact.name}-${idx}`}
+                        className="flex flex-col justify-between gap-3 rounded-2xl border border-[#e5ddd0] bg-[#faf7f2]/70 p-4"
+                      >
+                        <div>
+                          <div className="text-sm font-semibold text-[#1c2420]">
+                            {contact.name}
+                          </div>
+                          {contact.phone && (
+                            <div className="mt-0.5 text-xs tabular-nums text-[#6f7771]">
+                              {contact.phone}
+                            </div>
+                          )}
+                        </div>
+                        {contact.phone && (
+                          <div className="flex flex-wrap gap-2">
+                            <a
+                              href={buildWhatsAppLink(
+                                contact.phone,
+                                contact.prefillMessage
+                              )}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-full bg-[#1f4e46] px-4 py-2 text-xs font-medium text-[#faf7f2] transition hover:bg-[#173c36]"
+                            >
+                              <span>WhatsApp</span>
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </a>
+                            <a
+                              href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#d8cfc1] px-4 py-2 text-xs font-medium text-[#3c4640] transition hover:border-[#1c2420]"
+                            >
+                              <span>Telepon</span>
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {safetyPlan.copingNotes && (
+                <div className="space-y-1.5 border-t border-[#ebe4d8] pt-5">
+                  <p className="text-xs font-medium text-[#5d6660]">
+                    Hal kecil yang pernah membantumu melewati malam berat:
+                  </p>
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-[#2d3631]">
+                    {safetyPlan.copingNotes}
+                  </p>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ebe4d8] pt-5 text-xs">
+                <span className="text-[#7a827d]">
+                  Kontak terdekatmu juga akan otomatis muncul di layar darurat
+                  jika sewaktu-waktu dibutuhkan.
+                </span>
+                <button
+                  type="button"
+                  onClick={handleClearSafetyPlan}
+                  className="text-[#8a7568] underline decoration-[#d6c7bc] underline-offset-4 hover:text-[#b86b4b]"
+                >
+                  Hapus dari perangkat ini
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleSaveSafetyPlan} className="space-y-6">
+              <div>
+                <p className="text-xs font-medium text-[#1f4e46]">
+                  100% lokal di browser ini · tidak pernah dikirim ke server
+                </p>
+                <h2 className="font-editorial mt-1.5 text-2xl text-[#1c2420] sm:text-3xl">
+                  Siapkan pegangan pribadi dari dirimu sendiri.
+                </h2>
+                <p className="mt-2 text-xs leading-relaxed text-[#5d6660]">
+                  Saat sedang kalut, sering kali kita lupa harus menghubungi
+                  siapa atau harus mengetik apa. Isi bagian mana saja yang kamu
+                  mau — tidak harus semuanya.
+                </p>
+              </div>
+
+              {/* Kontak 1 */}
+              <div className="space-y-3 rounded-2xl border border-[#ebe4d8] bg-[#faf7f2]/70 p-4 sm:p-5">
+                <div className="text-xs font-semibold text-[#1c2420]">
+                  1. Orang terdekat yang boleh dihubungi tanpa banyak penjelasan
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={contact1Name}
+                    onChange={(e) => setContact1Name(e.target.value)}
+                    placeholder="Nama panggilan (mis. Raka, Kakak, Ibu)"
+                    className="rounded-xl border border-[#e2d9cb] bg-[#fffdf9] px-3.5 py-2.5 text-xs text-[#1c2420] placeholder:text-[#969e98] outline-none focus:border-[#1f4e46]"
+                  />
+                  <input
+                    type="tel"
+                    value={contact1Phone}
+                    onChange={(e) => setContact1Phone(e.target.value)}
+                    placeholder="Nomor WhatsApp / HP (mis. 0812...)"
+                    className="rounded-xl border border-[#e2d9cb] bg-[#fffdf9] px-3.5 py-2.5 text-xs text-[#1c2420] placeholder:text-[#969e98] outline-none focus:border-[#1f4e46]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#6f7771]">
+                    Pesan siap kirim (biar kamu tidak perlu merangkai kata saat
+                    berat):
+                  </label>
+                  <input
+                    type="text"
+                    value={contact1Msg}
+                    onChange={(e) => setContact1Msg(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#e2d9cb] bg-[#fffdf9] px-3.5 py-2 text-xs text-[#1c2420] outline-none focus:border-[#1f4e46]"
+                  />
+                </div>
+                <div className="grid gap-3 pt-1 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={contact2Name}
+                    onChange={(e) => setContact2Name(e.target.value)}
+                    placeholder="Kontak cadangan (opsional)"
+                    className="rounded-xl border border-[#e2d9cb] bg-[#fffdf9] px-3.5 py-2 text-xs text-[#1c2420] placeholder:text-[#969e98] outline-none focus:border-[#1f4e46]"
+                  />
+                  <input
+                    type="tel"
+                    value={contact2Phone}
+                    onChange={(e) => setContact2Phone(e.target.value)}
+                    placeholder="Nomor kontak cadangan (opsional)"
+                    className="rounded-xl border border-[#e2d9cb] bg-[#fffdf9] px-3.5 py-2 text-xs text-[#1c2420] placeholder:text-[#969e98] outline-none focus:border-[#1f4e46]"
+                  />
+                </div>
+              </div>
+
+              {/* Hal kecil yang pernah membantu */}
+              <div>
+                <label className="block text-xs font-medium text-[#1c2420]">
+                  2. Hal kecil yang pernah membantumu melewati malam berat{" "}
+                  <span className="font-normal text-[#7e8781]">(opsional)</span>
+                </label>
+                <textarea
+                  rows={3}
+                  value={copingDraft}
+                  onChange={(e) => setCopingDraft(e.target.value)}
+                  placeholder="Misalnya: mandi air hangat, matikan notifikasi grup, dengar suara hujan, atau duduk dekat jendela..."
+                  className="mt-1.5 w-full resize-none rounded-2xl border border-[#e2d9cb] bg-[#faf7f2]/70 p-4 text-xs leading-relaxed text-[#1c2420] placeholder:text-[#969e98] outline-none focus:border-[#1f4e46] focus:bg-[#fffdf9]"
+                />
+              </div>
+
+              {/* Pengingat untuk diri sendiri */}
+              <div>
+                <label className="block text-xs font-medium text-[#1c2420]">
+                  3. Satu kalimat jujur untuk dirimu sendiri saat pikiran gelap
+                  datang{" "}
+                  <span className="font-normal text-[#7e8781]">(opsional)</span>
+                </label>
+                <textarea
+                  rows={2}
+                  value={letterDraft}
+                  onChange={(e) => setLetterDraft(e.target.value)}
+                  placeholder="Misalnya: Perasaan ini bukan permanen, dan kamu sudah pernah melewati malam seperti ini sebelumnya."
+                  className="mt-1.5 w-full resize-none rounded-2xl border border-[#e2d9cb] bg-[#faf7f2]/70 p-4 text-xs leading-relaxed text-[#1c2420] placeholder:text-[#969e98] outline-none focus:border-[#1f4e46] focus:bg-[#fffdf9]"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  className="rounded-full bg-[#1f4e46] px-7 py-3 text-xs font-medium text-[#faf7f2] transition hover:bg-[#173c36]"
+                >
+                  Simpan di perangkat ini
+                </button>
+                {hasSafetyPlanContent(safetyPlan) && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingPlan(false)}
+                    className="px-3 py-2 text-xs font-medium text-[#646e68] hover:text-[#1c2420]"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
         </div>
       )}
 
