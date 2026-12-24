@@ -20,7 +20,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
 
 const NAV_LINKS = [
   { href: "/", label: "Mulai Cerita" },
-  { href: "/tenang", label: "Ruang Tenang" },
+  { href: "/tenang", label: "Ruang Jeda" },
   { href: "/chat", label: "Ruang Obrolan" },
   { href: "/dashboard", label: "Epidemiologi" },
   { href: "/supervisor", label: "Supervisor" },

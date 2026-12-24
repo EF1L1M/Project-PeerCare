@@ -35,17 +35,51 @@ interface ChatSessionMeta {
 
 const RELIEF_SCALE = [
   { score: 1, label: "Masih berat" },
-  { score: 2, label: "Sedikit tenang" },
-  { score: 3, label: "Cukup terbantu" },
+  { score: 2, label: "Belum berubah" },
+  { score: 3, label: "Sedikit tenang" },
   { score: 4, label: "Lebih lega" },
   { score: 5, label: "Jauh lebih lega" },
 ] as const;
 
 const CLOSURE_MICRO_STEPS = [
-  "Minum segelas air & istirahat sebentar",
-  "Tidur lebih awal malam ini",
-  "Coba latihan napas atau grounding di Ruang Tenang",
+  "Rebahan sebentar tanpa menyalahkan diri sendiri",
+  "Minum air & istirahat dari layar",
+  "Diam sebentar di Ruang Jeda",
 ];
+
+type SupportBoundary = "listen_only" | "reflect" | "unsure";
+
+const SUPPORT_BOUNDARIES: Array<{
+  id: SupportBoundary;
+  label: string;
+  peerHint: string;
+}> = [
+  {
+    id: "listen_only",
+    label: "Cukup dengarkan, jangan beri nasihat dulu",
+    peerHint:
+      "Mahasiswa memilih untuk didengarkan dulu tanpa diberi solusi atau nasihat.",
+  },
+  {
+    id: "reflect",
+    label: "Bantu aku mengurai pikiran pelan-pelan",
+    peerHint:
+      "Mahasiswa terbuka untuk pertanyaan terbuka yang lembut guna membantu mengurai pikiran.",
+  },
+  {
+    id: "unsure",
+    label: "Aku bingung mau mulai dari mana",
+    peerHint:
+      "Mahasiswa sedang bingung memulai cerita — mulai dengan sapaan hangat & tanpa tekanan.",
+  },
+];
+
+const CONVERSATION_STARTERS = [
+  "Aku cuma pengen didengar, tolong jangan kasih nasihat dulu.",
+  "Hari ini aku merasa tidak berguna dan capek banget.",
+  "Aku nggak tahu harus mulai cerita dari mana, tapi rasanya berat.",
+  "Aku lagi kesal dan sesak, cuma butuh tempat meluapkan.",
+] as const;
 
 export function ChatWorkspace({
   initialSessionId,
@@ -73,6 +107,9 @@ export function ChatWorkspace({
 
   const [remainingSeconds, setRemainingSeconds] = useState(45 * 60);
   const [extendedOnce, setExtendedOnce] = useState(false);
+  const [supportBoundary, setSupportBoundary] =
+    useState<SupportBoundary>("listen_only");
+  const [arrivedFromMood, setArrivedFromMood] = useState(false);
 
   // State Penutup Sesi (Emotional Closure & Survei Pascasesi)
   const [closedSession, setClosedSession] = useState(false);
@@ -94,6 +131,19 @@ export function ChatWorkspace({
   });
 
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const mood = params.get("mood");
+    if (mood) {
+      setArrivedFromMood(true);
+      if (mood === "unsure" || mood === "numb" || mood === "tired") {
+        setSupportBoundary("unsure");
+      } else {
+        setSupportBoundary("listen_only");
+      }
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -340,21 +390,30 @@ export function ChatWorkspace({
         </div>
 
         <div className="flex items-center gap-4 text-xs text-[#646e68]">
-          <span className="tabular-nums">
-            Sisa sesi <strong className="text-[#1c2420]">{mins}:{secs}</strong>
-            {!extendedOnce && !crisisState.active && !closedSession && (
-              <button
-                type="button"
-                onClick={() => {
-                  setRemainingSeconds((prev) => prev + 15 * 60);
-                  setExtendedOnce(true);
-                }}
-                className="ml-2 text-[#1f4e46] underline decoration-[#1f4e46]/30 underline-offset-4 hover:decoration-[#1f4e46]"
-              >
-                +15 mnt
-              </button>
-            )}
-          </span>
+          {activeViewRole === "PEER" || remainingSeconds <= 10 * 60 ? (
+            <span className="tabular-nums">
+              {activeViewRole === "PEER" ? "Sisa sesi " : "Sisa sekitar "}
+              <strong className="text-[#1c2420]">
+                {activeViewRole === "PEER"
+                  ? `${mins}:${secs}`
+                  : `${Math.max(1, Math.ceil(remainingSeconds / 60))} mnt`}
+              </strong>
+              {!extendedOnce && !crisisState.active && !closedSession && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRemainingSeconds((prev) => prev + 15 * 60);
+                    setExtendedOnce(true);
+                  }}
+                  className="ml-2 text-[#1f4e46] underline decoration-[#1f4e46]/30 underline-offset-4 hover:decoration-[#1f4e46]"
+                >
+                  +15 mnt
+                </button>
+              )}
+            </span>
+          ) : (
+            <span>Pelan-pelan saja, tidak perlu buru-buru</span>
+          )}
           <span className="hidden sm:inline text-[#d2c8b8]">·</span>
           <span className="hidden sm:inline">Terhapus otomatis 24 jam</span>
         </div>
@@ -462,8 +521,10 @@ export function ChatWorkspace({
               {/* 1. Refleksi Langkah Kecil (Privat di perangkat pengguna) */}
               <div className="space-y-2.5 border-t border-[#ebe4d8] pt-6">
                 <label className="block text-sm font-medium text-[#1c2420]">
-                  Satu hal kecil apa yang ingin kamu coba setelah ini?{" "}
-                  <span className="font-normal text-[#7e8781]">(opsional)</span>
+                  Kalau ada satu hal ringan untuk dirimu setelah ini{" "}
+                  <span className="font-normal text-[#7e8781]">
+                    (boleh dikosongkan)
+                  </span>
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {CLOSURE_MICRO_STEPS.map((stepText) => (
@@ -486,7 +547,7 @@ export function ChatWorkspace({
                   type="text"
                   value={closingStepNote}
                   onChange={(e) => setClosingStepNote(e.target.value)}
-                  placeholder="Atau tulis pengingat kecil untuk dirimu sendiri..."
+                  placeholder="Atau tidak perlu menulis apa-apa — cukup istirahat dulu..."
                   className="mt-1 w-full rounded-xl border border-[#e2d9cb] bg-[#faf7f2]/60 px-4 py-2.5 text-xs text-[#1c2420] placeholder:text-[#969e98] outline-none focus:border-[#1f4e46] focus:bg-white"
                 />
               </div>
@@ -494,8 +555,7 @@ export function ChatWorkspace({
               {/* 2. Survei Kepuasan Pascasesi 1 Klik (Tersimpan Anonim ke Supabase) */}
               <div className="space-y-3 border-t border-[#ebe4d8] pt-6">
                 <div className="text-sm font-medium text-[#1c2420]">
-                  Setelah bercerita tadi, apakah kepalamu terasa sedikit lebih
-                  lega?
+                  Sejujurnya, bagaimana rasanya setelah obrolan ini?
                 </div>
                 <div className="grid grid-cols-5 gap-2">
                   {RELIEF_SCALE.map((item) => {
@@ -523,20 +583,39 @@ export function ChatWorkspace({
                     );
                   })}
                 </div>
-                {feedbackSaved && (
-                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1f4e46]">
-                    <Check className="h-3.5 w-3.5" />
-                    Terima kasih, umpan balik anonimmu sudah tercatat.
-                  </p>
+                {feedbackSaved && reliefScore !== null && (
+                  <div className="rounded-2xl bg-[#faf7f2] px-4 py-3.5 text-xs leading-relaxed text-[#4b554f]">
+                    {reliefScore <= 2 ? (
+                      <p>
+                        Terima kasih sudah jujur. Tidak apa-apa kalau rasanya
+                        masih berat setelah satu obrolan — satu sesi memang
+                        tidak selalu cukup. Kamu boleh beristirahat di Ruang
+                        Jeda tanpa tuntutan apa pun, atau menghubungi{" "}
+                        <a
+                          href="tel:119"
+                          className="font-medium text-[#1f4e46] underline decoration-[#1f4e46]/30 underline-offset-4"
+                        >
+                          119 ext. 8
+                        </a>{" "}
+                        jika butuh dukungan profesional sekarang.
+                      </p>
+                    ) : (
+                      <p className="inline-flex items-center gap-1.5 font-medium text-[#1f4e46]">
+                        <Check className="h-3.5 w-3.5 shrink-0" />
+                        Terima kasih sudah berbagi. Semoga sisa harimu terasa
+                        sedikit lebih ringan.
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
 
               <div className="flex flex-wrap items-center gap-3 border-t border-[#ebe4d8] pt-5">
                 <Link
-                  href="/tenang"
+                  href="/tenang?mode=pause"
                   className="inline-flex items-center gap-2 rounded-full bg-[#1f4e46] px-6 py-3 text-xs font-medium text-[#faf7f2] hover:bg-[#173c36]"
                 >
-                  <span>Lanjut ke Ruang Tenang</span>
+                  <span>Istirahat di Ruang Jeda</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <button
@@ -555,7 +634,61 @@ export function ChatWorkspace({
             </div>
           ) : (
             <>
-              <div className="flex h-[450px] flex-col gap-4 overflow-y-auto px-6 py-6">
+              {/* Bar Preferensi Emosional (Mahasiswa pilih batasan; Konselor melihat kebutuhannya) */}
+              <div className="border-b border-[#ebe4d8] bg-[#faf7f2]/70 px-6 py-3">
+                {activeViewRole === "SEEKER" ? (
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-medium text-[#646e68]">
+                      Butuh ditemani seperti apa sekarang?
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {SUPPORT_BOUNDARIES.map((b) => {
+                        const active = supportBoundary === b.id;
+                        return (
+                          <button
+                            key={b.id}
+                            type="button"
+                            onClick={() => setSupportBoundary(b.id)}
+                            className={cn(
+                              "rounded-full border px-3 py-1 text-[11px] transition",
+                              active
+                                ? "border-[#1f4e46] bg-[#1f4e46]/10 font-medium text-[#1f4e46]"
+                                : "border-[#e2d9cb] bg-[#fffdf9] text-[#5d6660] hover:border-[#1f4e46]/50"
+                            )}
+                          >
+                            {b.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#4b554f]">
+                    <span className="font-semibold text-[#1f4e46]">
+                      Preferensi mahasiswa:{" "}
+                    </span>
+                    {
+                      SUPPORT_BOUNDARIES.find((b) => b.id === supportBoundary)
+                        ?.peerHint
+                    }
+                  </p>
+                )}
+              </div>
+
+              <div className="flex h-[420px] flex-col gap-4 overflow-y-auto px-6 py-6">
+                {messages.length === 0 && activeViewRole === "SEEKER" && (
+                  <div className="my-auto space-y-2 text-center">
+                    <p className="font-editorial text-xl text-[#1c2420]">
+                      Tidak perlu mulai dari cerita yang rapi.
+                    </p>
+                    <p className="mx-auto max-w-sm text-xs leading-relaxed text-[#646e68]">
+                      {arrivedFromMood
+                        ? "Kamu tidak harus menjelaskan ulang dari nol — tulis sepatah kata saja, atau pakai salah satu pembuka di bawah."
+                        : "Kalau bingung harus mulai dari mana, kamu boleh pilih salah satu kalimat pembuka di bawah atau cukup sapa dulu."}
+                    </p>
+                  </div>
+                )}
+
                 {messages.map((msg) => {
                   if (msg.sender_role === "SYSTEM") {
                     return (
@@ -603,8 +736,24 @@ export function ChatWorkspace({
 
               <form
                 onSubmit={handleSendMessage}
-                className="border-t border-[#ebe4d8] bg-[#faf7f2]/60 px-4 py-3.5"
+                className="space-y-2.5 border-t border-[#ebe4d8] bg-[#faf7f2]/60 px-4 py-3.5"
               >
+                {activeViewRole === "SEEKER" &&
+                  !messages.some((m) => m.sender_role === "SEEKER") && (
+                    <div className="flex flex-wrap gap-1.5 px-1">
+                      {CONVERSATION_STARTERS.map((starter) => (
+                        <button
+                          key={starter}
+                          type="button"
+                          onClick={() => setDraft(starter)}
+                          className="rounded-full border border-[#e2d9cb] bg-[#fffdf9] px-3 py-1 text-[11px] text-[#525c56] transition hover:border-[#1f4e46]/60 hover:text-[#1c2420]"
+                        >
+                          &ldquo;{starter}&rdquo;
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                 <div className="flex items-center gap-2 rounded-full border border-[#dfd6c7] bg-[#fffdf9] py-1.5 pr-1.5 pl-4 focus-within:border-[#1f4e46]">
                   <input
                     type="text"
@@ -612,8 +761,8 @@ export function ChatWorkspace({
                     onChange={(e) => setDraft(e.target.value)}
                     placeholder={
                       activeViewRole === "SEEKER"
-                        ? "Tulis apa yang sedang kamu rasakan..."
-                        : "Tulis balasan empatik atau pilih dari respon OARS..."
+                        ? "Tulis apa adanya, tidak perlu rapi..."
+                        : "Tulis balasan empatik atau pilih dari panduan OARS..."
                     }
                     className="flex-1 bg-transparent text-sm text-[#1c2420] placeholder:text-[#969e98] outline-none"
                   />
